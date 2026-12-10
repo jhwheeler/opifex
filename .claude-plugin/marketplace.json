@@ -1,0 +1,14 @@
+{
+  "name": "opifex",
+  "owner": {
+    "name": "Jackson Holiday Wheeler"
+  },
+  "plugins": [
+    {
+      "name": "opifex",
+      "source": "./",
+      "description": "Ticket delivery pipeline: lanes, gates, QA page, retro."
+    }
+  ],
+  "description": "Jackson Holiday Wheeler's Claude Code plugins."
+}

@@ -1,0 +1,13 @@
+{
+  "name": "opifex",
+  "displayName": "Opifex",
+  "version": "0.1.0",
+  "description": "A ticket delivery pipeline for Claude Code: per-ticket normal or deep lanes, gated plans, red specs before the build, Bugbot and review rounds, one QA page and a retro per run, with hooks that cap live agents and price every spawn.",
+  "author": {
+    "name": "Jackson Holiday Wheeler",
+    "url": "https://github.com/jhwheeler"
+  },
+  "repository": "https://github.com/jhwheeler/opifex",
+  "license": "MIT",
+  "keywords": ["delivery", "pipeline", "agents", "qa", "retro"]
+}

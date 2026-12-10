@@ -1,0 +1,153 @@
+{
+  "title": "Add-ons QA 4 November",
+  "short": "addons",
+  "summary": "The upgrade checkout refuses an add-on the user already has, and hides it while the add-on is paused.",
+  "links": {
+    "pr": "https://github.com/example-org/example-app/pull/{n}",
+    "ticket": "https://tracker.example.com/issue/{id}"
+  },
+  "before": [
+    {
+      "id": "q1",
+      "t": "The deploy is published",
+      "e": "#412 is merged and dev serves the commit shown on Run 1."
+    }
+  ],
+  "setup": [
+    {
+      "h": "Where to test",
+      "items": [
+        "<b>Run 1</b>: <code>https://dev.example.com</code>",
+        "<b>Run 3</b>: <code>https://preview-431.example.com</code>"
+      ]
+    },
+    {
+      "h": "Cards",
+      "items": ["The billing sandbox's test card pays.", "Any future expiry, any CVC."]
+    }
+  ],
+  "runs": [
+    {
+      "id": "addon",
+      "ticket": "APP-101",
+      "prs": [412],
+      "where": "dev",
+      "whereUrl": "https://dev.example.com",
+      "sha": "811f1f2376a1b2c3d4e5f60718293a4b5c6d7e8f",
+      "title": "Run 1: add-on refusals and paused",
+      "lede": "The upgrade checkout now refuses the add-on up front for a user whose plan already includes it.",
+      "groups": [
+        {
+          "id": "paused",
+          "title": "A. Paused add-on",
+          "lede": "One user for the whole group, in step order.",
+          "steps": [
+            {
+              "id": "x1",
+              "t": "Give the user the add-on",
+              "d": "Settings → Add-ons → Subscribe with the card on file.",
+              "e": "The user has a live add-on subscription."
+            },
+            {
+              "id": "x2",
+              "t": "Pause it",
+              "d": "Billing sandbox dashboard → the customer from <code>x1</code> → the add-on subscription → Pause payment collection.",
+              "e": "The subscription reads Paused."
+            },
+            {
+              "id": "x4",
+              "t": "No add-on row",
+              "d": "Settings → Upgrade, as the user paused in <code>x2</code>.",
+              "e": "No add-on row for the 1-year or 2-year plan."
+            }
+          ]
+        },
+        {
+          "id": "live",
+          "title": "B. In a live event",
+          "release": "after",
+          "lede": "Needs an event that is live, so it can run on production after the release.",
+          "steps": [
+            {
+              "id": "x7",
+              "t": "The paused user cannot join",
+              "d": "Open a live event’s page as a user with a paused add-on.",
+              "e": "The Join button is replaced by “Resume your add-on”."
+            }
+          ]
+        },
+        {
+          "id": "dev",
+          "title": "Developer checks",
+          "owner": "Developer",
+          "steps": [
+            {
+              "id": "jx1",
+              "who": "Developer",
+              "t": "No incomplete payment",
+              "d": "Billing sandbox dashboard → the customer from <code>x1</code> → Payments.",
+              "e": "No new incomplete payment after the refused checkout.",
+              "sql": ["payments"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "test-customer",
+      "ticket": "APP-102",
+      "prs": [],
+      "where": "billing sandbox",
+      "reference": true,
+      "title": "Building a test customer (reference)",
+      "lede": "The recipe other runs point at. Nothing here takes a mark.",
+      "groups": [
+        {
+          "id": "setup",
+          "title": "A. One test customer",
+          "steps": [
+            {
+              "id": "t1",
+              "t": "Create the customer",
+              "d": "Billing sandbox dashboard → Customers → New customer.",
+              "e": "A customer with no subscription."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portal",
+      "ticket": "APP-103",
+      "prs": [431],
+      "where": "deploy preview #431",
+      "whereUrl": "https://preview-431.example.com",
+      "sha": "5c2a9e17b3d4f60718293a4b5c6d7e8f811f1f23",
+      "onDev": false,
+      "title": "Run 3: the billing portal limited to card details",
+      "lede": "Not merged yet, so the release banner leaves it out.",
+      "groups": [
+        {
+          "id": "portal",
+          "title": "A. Update Billing",
+          "steps": [
+            {
+              "id": "m1",
+              "t": "Update Billing opens the card form",
+              "d": "Settings → Account → Update Billing.",
+              "e": "The billing portal opens on the card form."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "id": "paused",
+      "name": "The paused user",
+      "what": "A dev account with an active annual plan and a card on file, given the add-on in <code>x1</code> and paused in <code>x2</code>.",
+      "steps": ["x1", "x2", "x4", "jx1"]
+    }
+  ]
+}

@@ -1,0 +1,2040 @@
+<title>__QA_TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+<style>
+  /* One reading column; a sticky progress bar; one run per ticket, each a sequence with the owner and the test site on every step */
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --fg: #1b2230;
+    --muted: #5b6577;
+    --line: #dde2ea;
+    --accent: #2b5fd9;
+    --accent-soft: #e6edfc;
+    --pass: #1f7a4d;
+    --pass-soft: #e3f3ea;
+    --fail: #b3261e;
+    --fail-soft: #fbe7e5;
+    --warn-soft: #fff4d6;
+    --warn-line: #e8c96a;
+    --owner: #8a5a00;
+    --where: #5a3fa8;
+    --where-soft: #efe9fb;
+    --code-bg: #eef1f5;
+    --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #12161d;
+      --surface: #1a2029;
+      --fg: #e4e8ef;
+      --muted: #9aa4b4;
+      --line: #2c3442;
+      --accent: #7ea3ff;
+      --accent-soft: #1e2a45;
+      --pass: #5fd39a;
+      --pass-soft: #163325;
+      --fail: #ff8a80;
+      --fail-soft: #3a1c1a;
+      --warn-soft: #34290f;
+      --warn-line: #8a6d1e;
+      --owner: #e8c96a;
+      --where: #c4b2ff;
+      --where-soft: #2a2245;
+      --code-bg: #232a35;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #12161d;
+    --surface: #1a2029;
+    --fg: #e4e8ef;
+    --muted: #9aa4b4;
+    --line: #2c3442;
+    --accent: #7ea3ff;
+    --accent-soft: #1e2a45;
+    --pass: #5fd39a;
+    --pass-soft: #163325;
+    --fail: #ff8a80;
+    --fail-soft: #3a1c1a;
+    --warn-soft: #34290f;
+    --warn-line: #8a6d1e;
+    --owner: #e8c96a;
+    --where: #c4b2ff;
+    --where-soft: #2a2245;
+    --code-bg: #232a35;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--surface);
+  }
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 64px;
+  }
+  h1 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+    margin: 0 0 6px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 65ch;
+  }
+  header p + p {
+    margin-top: 8px;
+  }
+  .summary-h {
+    margin: 14px 0 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+  header .summary {
+    color: var(--fg);
+    margin-bottom: 10px;
+  }
+  a {
+    color: var(--accent);
+    text-underline-offset: 2px;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  .note:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .where-table {
+    margin-top: 12px;
+    overflow-x: auto;
+  }
+  .where-table table {
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    min-width: 520px;
+    width: 100%;
+  }
+  .where-table th,
+  .where-table td {
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .where-table th {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .bar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    margin: 20px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 24px;
+    padding: 10px max(16px, env(safe-area-inset-left, 0px));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+  }
+  .bar a {
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 0.85rem;
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  .bar a:hover,
+  .bar a:focus-visible {
+    color: var(--accent);
+  }
+  .count {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .count.done {
+    color: var(--pass);
+  }
+  .count.bad {
+    color: var(--fail);
+  }
+  .left-toggle {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .left-toggle input {
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  body.only-left .step.marked:not(.peeked),
+  body.only-before .step.later:not(.peeked),
+  body.only-before .step.off-dev:not(.peeked),
+  section.nothing-shown:not(.peeked) {
+    display: none;
+  }
+  .release {
+    margin: 12px 0 6px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-left-width: 4px;
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 0.9rem;
+  }
+  .release.ok {
+    border-color: var(--pass);
+    background: var(--pass-soft);
+  }
+  .release.bad {
+    border-color: var(--fail);
+    background: var(--fail-soft);
+  }
+  .release strong {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 1rem;
+  }
+  .release.ok strong {
+    color: var(--pass);
+  }
+  .release.bad strong {
+    color: var(--fail);
+  }
+  .release div {
+    margin-top: 2px;
+  }
+  .release .aside {
+    color: var(--muted);
+  }
+  .gate {
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  .gate-line b {
+    color: var(--fg);
+  }
+  .all-done {
+    color: var(--muted);
+    text-align: center;
+    margin: 32px 0;
+  }
+  .sync {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  section {
+    margin-top: 36px;
+  }
+  section,
+  .step,
+  .account {
+    scroll-margin-top: 72px;
+  }
+  section > h2 {
+    font-size: 1.15rem;
+    margin: 0 0 4px;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    text-wrap: balance;
+  }
+  .run {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 2px solid var(--line);
+  }
+  .run > h2 {
+    font-size: 1.4rem;
+  }
+  .lede {
+    color: var(--muted);
+    margin: 0 0 14px;
+    max-width: 70ch;
+  }
+  .tags {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .tag a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tag.owner {
+    background: var(--warn-soft);
+    color: var(--owner);
+  }
+  .tag.where {
+    background: var(--where-soft);
+    color: var(--where);
+  }
+  .tag.later {
+    background: var(--code-bg);
+    color: var(--muted);
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .panel h3 {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+  }
+  .panel ul + h3 {
+    margin-top: 12px;
+  }
+  .panel ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+  }
+  .panel li + li {
+    margin-top: 4px;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+  }
+  .step.dev {
+    border-left-color: var(--warn-line);
+  }
+  .step.pass {
+    border-left-color: var(--pass);
+  }
+  .step.fail {
+    border-left-color: var(--fail);
+    background: var(--fail-soft);
+  }
+  .step.skip {
+    border-left-color: var(--muted);
+  }
+  .step.skip .step-text {
+    opacity: 0.65;
+  }
+  .step.stale {
+    border-left-style: dashed;
+  }
+  .step.reference {
+    border-left-color: var(--where);
+  }
+  .step:focus,
+  .account:focus,
+  .release:focus {
+    outline: none;
+  }
+  .step.flash,
+  .account.flash {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .step-text p.acct {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .step-text p.acct.keep {
+    background: var(--warn-soft);
+    border-color: var(--warn-line);
+    color: var(--fg);
+  }
+  .account + .account {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .account p {
+    margin: 0 0 6px;
+  }
+  .account .order {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 0;
+  }
+  a.ref {
+    text-decoration: none;
+  }
+  a.ref code {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  a.ref:hover code,
+  a.ref:focus-visible code {
+    text-decoration: underline;
+  }
+  a.ref.pass code {
+    color: var(--pass);
+    background: var(--pass-soft);
+  }
+  a.ref.fail code {
+    color: var(--fail);
+    background: var(--fail-soft);
+  }
+  .peek {
+    position: fixed;
+    z-index: 20;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 24px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    font-size: 0.85rem;
+    pointer-events: none;
+    max-height: min(22rem, calc(100vh - 24px));
+    overflow: hidden;
+  }
+  .peek.clipped {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+  }
+  .peek[hidden],
+  .back[hidden] {
+    display: none;
+  }
+  .peek strong {
+    display: block;
+  }
+  .peek p {
+    margin: 4px 0 0;
+  }
+  .peek .peek-run,
+  .peek .peek-status {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .peek .peek-status {
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+  }
+  .back {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--accent);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  }
+  .back button {
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--surface);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .back button + button {
+    padding-left: 10px;
+    border-left: 1px solid var(--surface);
+  }
+  .back button:focus-visible {
+    outline: 2px solid var(--surface);
+    outline-offset: -4px;
+    border-radius: 999px;
+  }
+  .step-head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .step-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .step-text strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .step-text p {
+    margin: 0;
+  }
+  .step-text p + p {
+    margin-top: 4px;
+  }
+  .expect {
+    color: var(--muted);
+  }
+  .expect b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .btns {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btns button {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .btns button.p,
+  .btns button.f {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btns button.p {
+    color: var(--pass);
+    border-color: var(--pass);
+  }
+  .btns button.f {
+    color: var(--fail);
+    border-color: var(--fail);
+  }
+  .btns button.p:hover:not(:disabled) {
+    background: var(--pass-soft);
+  }
+  .btns button.f:hover:not(:disabled) {
+    background: var(--fail-soft);
+  }
+  .btns button[aria-pressed='true'].p {
+    background: var(--pass);
+    color: var(--surface);
+  }
+  .btns button[aria-pressed='true'].f {
+    background: var(--fail);
+    color: var(--surface);
+  }
+  .btns button.s {
+    border-color: transparent;
+    background: transparent;
+    font-weight: 500;
+    font-size: 0.75rem;
+    padding: 4px 6px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--line);
+  }
+  .btns button.s:hover:not(:disabled) {
+    color: var(--fg);
+    text-decoration-color: currentColor;
+  }
+  .btns button[aria-pressed='true'].s {
+    text-decoration: none;
+    border-color: var(--line);
+    color: var(--fg);
+  }
+  .step {
+    position: relative;
+  }
+  .step > .note,
+  .step > .meta {
+    margin-right: 26px;
+  }
+  .note-toggle {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    opacity: 0.55;
+    cursor: pointer;
+  }
+  .note-toggle:hover,
+  .note-toggle:focus-visible,
+  .note-toggle[aria-expanded='true'] {
+    opacity: 1;
+    color: var(--accent);
+  }
+  .note-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .btns button:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .note {
+    width: 100%;
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--fg);
+    resize: vertical;
+    min-height: 34px;
+  }
+  .shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-right: 26px;
+  }
+  .shots:empty {
+    display: none;
+  }
+  .shot {
+    position: relative;
+    width: 88px;
+    height: 64px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .shot-open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .shot-open:disabled {
+    cursor: default;
+  }
+  .shot-open:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .shot .gone {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 4px;
+  }
+  .shot-remove {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  body.viewing {
+    overflow: hidden;
+  }
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    overflow: auto;
+    padding: max(60px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+      max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: rgba(8, 10, 14, 0.9);
+  }
+  .viewer[hidden] {
+    display: none;
+  }
+  .viewer img {
+    margin: auto 0;
+    flex-shrink: 0;
+    max-width: 100%;
+    max-height: calc(100vh - 110px);
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  }
+  .viewer.zoomable img {
+    cursor: zoom-in;
+  }
+  .viewer.actual {
+    align-items: flex-start;
+  }
+  .viewer.actual img {
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+  .viewer-hint {
+    margin: 0;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .viewer:not(.zoomable) .viewer-hint {
+    visibility: hidden;
+  }
+  .viewer-close {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .viewer-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .attach {
+    font: inherit;
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .attach:hover,
+  .attach:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .attach:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+  .step.dragover {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+  }
+  .meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  .meta:empty {
+    display: none;
+  }
+  .meta img {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+  }
+  .meta .who-marked {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .meta .retest {
+    color: var(--fail);
+    font-weight: 500;
+  }
+  .opt,
+  .rel,
+  .who {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-left: 6px;
+  }
+  .opt,
+  .rel {
+    color: var(--muted);
+  }
+  .sid {
+    font:
+      500 0.78rem ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    color: var(--muted);
+    margin-right: 8px;
+  }
+  .who {
+    color: var(--owner);
+  }
+  .loading {
+    color: var(--muted);
+    margin-top: 24px;
+  }
+  @media (max-width: 560px) {
+    .step-head {
+      flex-direction: column;
+    }
+    .sync {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .step {
+      transition:
+        border-color 0.15s,
+        background-color 0.15s;
+    }
+  }
+</style>
+
+<div class="wrap">
+  <header id="header">
+    <h1 id="title">QA checklist</h1>
+    <p class="loading" id="loading">Loading the checklist…</p>
+  </header>
+  <nav class="bar" id="bar" aria-label="Sections" hidden></nav>
+  <div id="body"></div>
+</div>
+
+<script>
+  // checklist.json is the page's content; marks live in the db so a republish never resets them.
+  // A mark's key is "<ticket>:<step id>", so step ids must stay stable across republishes.
+  const PREP = 'prep';
+  // checklist.json's `links` holds the URL templates: `pr` with `{n}`, `ticket` with `{id}`.
+  const GH = (n) => (list?.links?.pr || '#').replace('{n}', n);
+  const LINEAR = (t) => (list?.links?.ticket || '#').replace('{id}', t);
+
+  let list = null;
+  let db = null;
+  let user = null;
+  let assets = null;
+  const ONLY_LEFT_KEY = 'qa-only-left';
+  let onlyLeft = false;
+  try {
+    onlyLeft = localStorage.getItem(ONLY_LEFT_KEY) === '1';
+  } catch (e) {}
+  const uploading = new Set();
+  const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+  let canWrite = false;
+  let synced = false;
+  const marks = {};
+  // `all` is every step on the page; `steps` leaves out reference steps, which take no mark.
+  const all = new Map();
+  const steps = new Map();
+  const byId = new Map();
+  const accountsOf = new Map();
+  const trail = [];
+  const ONLY_BEFORE_KEY = 'qa-only-before';
+  let onlyBefore = false;
+  try {
+    onlyBefore = localStorage.getItem(ONLY_BEFORE_KEY) === '1';
+  } catch (e) {}
+  let hasLater = false;
+  let hasOffDev = false;
+  let releaseHtml = null;
+  const opened = new Set();
+  const PASS_ICON =
+    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5l2.5 2.5 4.5-6"/></svg>';
+  const FAIL_ICON =
+    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+  const STATUS_LABEL = { pass: 'Pass', fail: 'Fail', skip: 'Skipped' };
+  const NOTE_PROMPT = { fail: 'What went wrong?', skip: 'Why was this skipped?' };
+  const NOTE_ICON =
+    '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/><path d="M5 6h6M5 8h4"/></svg>';
+
+  function el(tag, attrs, html) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  const short = (sha) => (sha ? sha.slice(0, 10) : '');
+  const isStale = (key) => {
+    const m = marks[key];
+    const s = steps.get(key);
+    return !!(m && m.status && s.sha && m.sha && m.sha !== s.sha);
+  };
+  const statusOf = (key) => (isStale(key) ? null : (marks[key]?.status ?? null));
+
+  const listOf = (xs) =>
+    xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
+
+  // A reference is "<step id>", or "<ticket>:<step id>" when the id alone is not unique on the page.
+  const REF = /^(?:([A-Z]+-\d+|prep):)?([A-Za-z][\w.-]*)$/;
+  function resolveRef(text, ticket) {
+    const m = REF.exec(text.trim());
+    if (!m) return null;
+    if (m[1]) return all.has(`${m[1]}:${m[2]}`) ? `${m[1]}:${m[2]}` : null;
+    if (ticket && all.has(`${ticket}:${m[2]}`)) return `${ticket}:${m[2]}`;
+    const hits = byId.get(m[2]) || [];
+    return hits.length === 1 ? hits[0] : null;
+  }
+
+  function index() {
+    const add = (key, s) => {
+      all.set(key, s);
+      byId.set(s.id, [...(byId.get(s.id) || []), key]);
+      if (!s.reference) steps.set(key, s);
+    };
+    (list.before || []).forEach((s) =>
+      add(`${PREP}:${s.id}`, {
+        who: 'Developer',
+        ...s,
+        ticket: PREP,
+        sha: null,
+        run: list.beforeTitle || 'Before QA starts',
+        runId: 'before',
+        later: s.release === 'after',
+        gate: s.release !== 'after',
+      }),
+    );
+    // A step gates the release when its run is on dev and it is not marked to wait until after.
+    list.runs.forEach((r) =>
+      r.groups.forEach((g) =>
+        g.steps.forEach((s) => {
+          const reference = !!(r.reference || g.reference);
+          const later = !reference && (s.release ?? g.release ?? r.release) === 'after';
+          const offDev = !reference && r.onDev === false;
+          add(`${r.ticket}:${s.id}`, {
+            ...s,
+            ticket: r.ticket,
+            sha: r.sha || null,
+            run: r.title,
+            runId: r.id,
+            later,
+            offDev,
+            gate: !later && !offDev,
+            reference,
+          });
+        }),
+      ),
+    );
+    hasLater = [...steps.values()].some((s) => s.later);
+    hasOffDev = [...steps.values()].some((s) => s.offDev);
+    (list.accounts || []).forEach((a) => {
+      a.keys = (a.steps || []).map((ref) => resolveRef(ref, null)).filter(Boolean);
+      a.keys.forEach((key, i) => accountsOf.set(key, [...(accountsOf.get(key) || []), { a, i }]));
+    });
+  }
+
+  // How a step is written in `ticket`'s text: its id, or "<ticket>:<id>" when another ticket has that id too.
+  const refText = (key, ticket) => {
+    const s = all.get(key);
+    return s.ticket === ticket || byId.get(s.id).length === 1 ? s.id : key;
+  };
+
+  function accountNote(a, i, ticket) {
+    const chip = (k) => `<code>${refText(k, ticket)}</code>`;
+    const before = a.keys[i - 1];
+    const after = a.keys.slice(i + 1);
+    return el(
+      'p',
+      { class: 'acct' + (after.length ? ' keep' : '') },
+      `Shared account <a href="#account-${a.id}" data-jump="account-${a.id}"><b>${a.name}</b></a>` +
+        (before ? `, as ${chip(before)} left it. ` : '. ') +
+        (after.length
+          ? `${listOf(after.map(chip))} ${after.length > 1 ? 'need' : 'needs'} it after this: do only what this step says with it.`
+          : 'Nothing after this needs it.'),
+    );
+  }
+
+  function stepNode(key) {
+    const s = all.get(key);
+    const li = el('li', {
+      class:
+        'step' +
+        (s.who ? ' dev' : '') +
+        (s.later ? ' later' : '') +
+        (s.offDev ? ' off-dev' : '') +
+        (s.reference ? ' reference' : ''),
+      id: 'step-' + key,
+      'data-ticket': s.ticket,
+      tabindex: '-1',
+    });
+    const head = el('div', { class: 'step-head' });
+    const text = el('div', { class: 'step-text' });
+    text.appendChild(
+      el(
+        'strong',
+        null,
+        `<span class="sid">${s.id}</span>` +
+          s.t +
+          (s.who ? `<span class="who">${s.who}</span>` : '') +
+          (s.opt ? '<span class="opt">optional</span>' : '') +
+          (s.later ? '<span class="rel">After release OK</span>' : ''),
+      ),
+    );
+    if (s.d) text.appendChild(el('p', null, s.d));
+    text.appendChild(el('p', { class: 'expect' }, '<b>Expected:</b> ' + s.e));
+    (accountsOf.get(key) || []).forEach(({ a, i }) =>
+      text.appendChild(accountNote(a, i, s.ticket)),
+    );
+    if (s.reference) {
+      head.append(text);
+      li.append(head);
+      return li;
+    }
+    const btns = el('div', {
+      class: 'btns',
+      role: 'group',
+      'aria-label': 'Result for ' + s.t.replace(/<[^>]+>/g, ''),
+    });
+    const p = el(
+      'button',
+      { type: 'button', class: 'p', id: 'pass-' + key, 'aria-pressed': 'false' },
+      PASS_ICON + 'Pass',
+    );
+    const f = el(
+      'button',
+      { type: 'button', class: 'f', id: 'fail-' + key, 'aria-pressed': 'false' },
+      FAIL_ICON + 'Fail',
+    );
+    const sk = el(
+      'button',
+      {
+        type: 'button',
+        class: 's',
+        id: 'skip-' + key,
+        'aria-pressed': 'false',
+        title: "Skip a step that can't be done as written, and say why in the note",
+      },
+      'Skip',
+    );
+    const n = el(
+      'button',
+      {
+        type: 'button',
+        class: 'note-toggle',
+        id: 'notebtn-' + key,
+        'aria-expanded': 'false',
+        'aria-controls': 'note-' + key,
+        'aria-label': 'Add a note',
+        title: 'Add a note',
+      },
+      NOTE_ICON,
+    );
+    p.addEventListener('click', () => mark(key, 'pass'));
+    sk.addEventListener('click', () => mark(key, 'skip'));
+    f.addEventListener('click', () => mark(key, 'fail'));
+    n.addEventListener('click', () => toggleNote(key));
+    btns.append(p, f, sk);
+    head.append(text, btns);
+    const note = el('textarea', {
+      class: 'note',
+      id: 'note-' + key,
+      rows: '1',
+      hidden: '',
+    });
+    note.addEventListener('change', () => saveNote(key, note.value));
+    note.addEventListener('paste', (ev) => {
+      const files = imageFiles(ev.clipboardData?.files);
+      if (!files.length) return;
+      ev.preventDefault();
+      attachImages(key, files);
+    });
+    li.addEventListener('dragover', (ev) => {
+      if (!canAttach() || !ev.dataTransfer?.types.includes('Files')) return;
+      ev.preventDefault();
+      li.classList.add('dragover');
+    });
+    li.addEventListener('dragleave', () => li.classList.remove('dragover'));
+    li.addEventListener('drop', (ev) => {
+      li.classList.remove('dragover');
+      const files = imageFiles(ev.dataTransfer?.files);
+      if (!canAttach() || !files.length) return;
+      ev.preventDefault();
+      attachImages(key, files);
+    });
+    li.append(
+      head,
+      note,
+      el('div', { class: 'shots', id: 'shots-' + key }),
+      el('div', { class: 'meta', id: 'meta-' + key }),
+      n,
+    );
+    return li;
+  }
+
+  const MENTION = /\b([A-Z][A-Z0-9]+-\d{2,})\b|(?<![\w&/-])#(\d{4,5})\b/g;
+
+  function linkify(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) =>
+        n.parentElement.closest('a, textarea')
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const text = node.nodeValue;
+      MENTION.lastIndex = 0;
+      if (!MENTION.test(text)) continue;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      for (const m of text.matchAll(MENTION)) {
+        frag.append(text.slice(last, m.index));
+        const href = m[1] ? LINEAR(m[1]) : GH(m[2]);
+        frag.append(el('a', { href, target: '_blank', rel: 'noopener' }, null));
+        frag.lastChild.textContent = m[0];
+        last = m.index + m[0].length;
+      }
+      frag.append(text.slice(last));
+      node.replaceWith(frag);
+    }
+  }
+
+  // A step id written in <code> becomes a link to that step.
+  function linkRefs(root) {
+    root.querySelectorAll('code').forEach((code) => {
+      if (code.closest('a, textarea')) return;
+      const ticket = code.closest('[data-ticket]')?.dataset.ticket;
+      const key = resolveRef(code.textContent, ticket);
+      if (!key || code.closest('.step')?.id === 'step-' + key) return;
+      const a = el('a', {
+        class: 'ref',
+        href: '#step-' + key,
+        'data-jump': 'step-' + key,
+        'data-ref': key,
+      });
+      if (all.get(key).ticket === ticket) code.textContent = all.get(key).id;
+      code.replaceWith(a);
+      a.appendChild(code);
+    });
+  }
+
+  const plain = (html) => html.replace(/<[^>]+>/g, '');
+  const peek = el('div', { class: 'peek', id: 'peek', role: 'tooltip', hidden: '' });
+  const backBar = el('div', { class: 'back', hidden: '' });
+  const backBtn = el('button', { type: 'button' });
+  const stayBtn = el('button', { type: 'button', 'aria-label': 'Stay here' }, '&times;');
+  backBar.append(backBtn, stayBtn);
+  document.body.append(peek, backBar);
+
+  function showPeek(a) {
+    const key = a.dataset.ref;
+    const s = all.get(key);
+    const run = plain(s.run);
+    const status = s.reference
+      ? 'Reference: nothing to mark'
+      : isStale(key)
+        ? 'Test again'
+        : STATUS_LABEL[statusOf(key)] || 'Not marked yet';
+    peek.innerHTML =
+      `<div class="peek-run"></div>` +
+      `<div class="peek-status">${status} · the link goes to the step</div>` +
+      `<strong><span class="sid">${s.id}</span>${s.t}</strong>` +
+      (s.d ? `<p>${s.d}</p>` : '') +
+      `<p class="expect"><b>Expected:</b> ${s.e}</p>`;
+    peek.firstChild.textContent =
+      s.ticket === PREP || run.includes(s.ticket) ? run : `${s.ticket} · ${run}`;
+    peek.hidden = false;
+    a.setAttribute('aria-describedby', 'peek');
+    peek.classList.toggle('clipped', peek.scrollHeight > peek.clientHeight + 1);
+    const r = a.getBoundingClientRect();
+    const h = peek.offsetHeight;
+    const room = window.innerHeight - 12;
+    const top =
+      r.bottom + 8 + h <= room
+        ? r.bottom + 8
+        : r.top - 8 - h >= 12
+          ? r.top - 8 - h
+          : Math.max(12, room - h);
+    peek.style.top = top + 'px';
+    peek.style.left =
+      Math.max(12, Math.min(r.left, window.innerWidth - peek.offsetWidth - 12)) + 'px';
+  }
+
+  function hidePeek() {
+    if (peek.hidden) return;
+    peek.hidden = true;
+    document.querySelector('[aria-describedby="peek"]')?.removeAttribute('aria-describedby');
+  }
+
+  const scrollTo = (node) =>
+    node.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+
+  // Both ends of a followed link stay visible under either filter until the reader goes back.
+  // `held` is where Back or × left the reader; it stays until they mark a step or change a filter.
+  let held = null;
+  const holder = (node) => node.closest('.step') || node.closest('section');
+  function syncPeeked() {
+    document.querySelectorAll('.peeked').forEach((n) => n.classList.remove('peeked'));
+    const pin = (node) => {
+      node?.classList.add('peeked');
+      node?.closest('section')?.classList.add('peeked');
+    };
+    trail.forEach(({ from, target }) => {
+      pin(target);
+      pin(holder(from));
+    });
+    pin(held);
+  }
+
+  function letGo() {
+    if (!held) return;
+    held = null;
+    syncPeeked();
+  }
+
+  function showBack() {
+    const last = trail.at(-1);
+    backBar.hidden = !last;
+    (last ? last.target : document.body).appendChild(backBar);
+    if (!last) return;
+    const from = all.get(last.from.closest('.step')?.id.slice(5));
+    backBtn.textContent = '↩ Back to ' + (from ? from.id : 'where you were');
+  }
+
+  function jump(from, id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    hidePeek();
+    held = null;
+    trail.push({ from, target });
+    syncPeeked();
+    scrollTo(target);
+    target.focus({ preventScroll: true });
+    target.classList.add('flash');
+    setTimeout(() => target.classList.remove('flash'), 1800);
+    showBack();
+  }
+
+  backBtn.addEventListener('click', () => {
+    const last = trail.pop();
+    const from = last.from.isConnected ? last.from : document.getElementById('release');
+    held = holder(from);
+    syncPeeked();
+    scrollTo(from);
+    from.focus({ preventScroll: true });
+    showBack();
+  });
+  stayBtn.addEventListener('click', () => {
+    held = trail.at(-1).target;
+    trail.length = 0;
+    syncPeeked();
+    showBack();
+    held.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest?.('a[data-jump]');
+    if (!a) return;
+    ev.preventDefault();
+    jump(a, a.dataset.jump);
+  });
+  // The preview is for a mouse or the keyboard. On touch, showing it on the first tap would swallow the tap.
+  const canHover = matchMedia('(hover: hover)');
+  document.addEventListener('mouseover', (ev) => {
+    const a = ev.target.closest?.('a.ref');
+    if (a && canHover.matches) showPeek(a);
+    else hidePeek();
+  });
+  document.addEventListener('focusin', (ev) => {
+    const a = ev.target.closest?.('a.ref');
+    if (a && a.matches(':focus-visible')) showPeek(a);
+    else hidePeek();
+  });
+  document.addEventListener('scroll', hidePeek, { passive: true });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    hidePeek();
+    closeShot();
+  });
+
+  // Screenshots open full size inside the page: a /_blob/ link opened in a new tab does not load
+  // from the claude.ai viewer.
+  const viewer = el('div', {
+    class: 'viewer',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': 'Screenshot',
+    hidden: '',
+  });
+  const viewerClose = el(
+    'button',
+    { type: 'button', class: 'viewer-close', 'aria-label': 'Close' },
+    '&times;',
+  );
+  const viewerImg = el('img', { alt: 'Screenshot' });
+  const viewerHint = el('p', { class: 'viewer-hint' });
+  viewer.append(viewerClose, viewerImg, viewerHint);
+  document.body.append(viewer);
+  const page = document.querySelector('.wrap');
+  let viewerFrom = null;
+
+  function setActualSize(on) {
+    viewer.classList.toggle('actual', on);
+    viewerHint.textContent = on
+      ? 'Click the image to fit it to the screen.'
+      : 'Click the image to see it at full size.';
+  }
+
+  function openShot(id, fromId) {
+    hidePeek();
+    viewerFrom = fromId;
+    viewer.classList.remove('zoomable');
+    setActualSize(false);
+    viewerImg.src = '/_blob/' + id;
+    viewer.hidden = false;
+    document.body.classList.add('viewing');
+    page.inert = true;
+    viewerClose.focus();
+  }
+
+  function closeShot() {
+    if (viewer.hidden) return;
+    viewer.hidden = true;
+    viewerImg.removeAttribute('src');
+    document.body.classList.remove('viewing');
+    page.inert = false;
+    // A refresh may have rebuilt the thumbnail since it was clicked, so find it again by id.
+    document.getElementById(viewerFrom)?.focus({ preventScroll: true });
+    viewerFrom = null;
+  }
+
+  viewerImg.addEventListener('load', () =>
+    viewer.classList.toggle(
+      'zoomable',
+      viewerImg.naturalWidth > viewerImg.clientWidth ||
+        viewerImg.naturalHeight > viewerImg.clientHeight,
+    ),
+  );
+  viewer.addEventListener('click', (ev) => {
+    if (ev.target !== viewerImg) return closeShot();
+    if (viewer.classList.contains('zoomable')) setActualSize(!viewer.classList.contains('actual'));
+  });
+
+  function render() {
+    document.title = list.title;
+    const header = document.getElementById('header');
+    header.replaceChildren(
+      el('h1', null, list.title),
+      el('div', { class: 'release', id: 'release', role: 'status', tabindex: '-1' }),
+    );
+    if (list.summary) {
+      header.append(
+        el('h3', { class: 'summary-h' }, "What We're Testing"),
+        el('p', { class: 'summary' }, list.summary),
+      );
+    }
+    if (list.intro) header.appendChild(el('p', null, list.intro));
+    const runKeys = (r) => r.groups.flatMap((g) => g.steps.map((s) => `${r.ticket}:${s.id}`));
+    const blocking = (keys) => keys.filter((k) => steps.get(k)?.gate);
+    const gateKeys = blocking([...steps.keys()]);
+    const gated = hasLater || hasOffDev;
+    if (gated) {
+      const offDev = [...steps.values()].filter((s) => s.offDev).length;
+      const later = steps.size - gateKeys.length - offDev;
+      header.appendChild(
+        el(
+          'p',
+          { class: 'gate-line' },
+          (gateKeys.length
+            ? `Release needs <b>${gateKeys.length}</b> of the ${steps.size} steps to pass.`
+            : `Release needs none of the ${steps.size} steps on this page.`) +
+            (later
+              ? ` The <b>${later}</b> tagged “After release OK” can wait until after it.`
+              : '') +
+            (offDev
+              ? ` <b>${offDev}</b> ${offDev === 1 ? 'is' : 'are'} for work that is not on dev yet.`
+              : ''),
+        ),
+      );
+    }
+    const gateCell = (r) => {
+      const keys = blocking(runKeys(r));
+      if (keys.length) return `<span class="count" data-keys="${keys.join(' ')}"></span>`;
+      if (!runKeys(r).some((k) => steps.has(k))) return 'reference';
+      return r.onDev === false ? 'not on dev yet' : 'can wait';
+    };
+    const rows = list.runs
+      .map(
+        (r, i) =>
+          `<tr><td><a href="#${r.id}">${i + 1}. ${r.title.replace(/^Run \d+:\s*/, '')}</a></td>` +
+          `<td><a href="${LINEAR(r.ticket)}" target="_blank" rel="noopener">${r.ticket}</a></td>` +
+          `<td>${(r.prs || []).map((n) => `<a href="${GH(n)}" target="_blank" rel="noopener">#${n}</a>`).join(', ')}</td>` +
+          `<td>${r.whereUrl ? `<a href="${r.whereUrl}" target="_blank" rel="noopener">${r.where}</a>` : r.where}</td>` +
+          (gated ? `<td>${gateCell(r)}</td>` : '') +
+          '</tr>',
+      )
+      .join('');
+    header.appendChild(
+      el(
+        'div',
+        { class: 'where-table' },
+        `<table><thead><tr><th>Run</th><th>Ticket</th><th>PRs</th><th>Where</th>${gated ? '<th>Before release</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`,
+      ),
+    );
+
+    const body = document.getElementById('body');
+    const links = [];
+    if (list.before?.length) {
+      const sec = el('section', {
+        id: 'before',
+        'data-ticket': PREP,
+        'data-keys': list.before.map((s) => `${PREP}:${s.id}`).join(' '),
+      });
+      sec.appendChild(
+        el(
+          'h2',
+          null,
+          `${list.beforeTitle || 'Before QA starts'} <span class="tags"><span class="tag owner">Developer</span></span>`,
+        ),
+      );
+      if (list.beforeLede) sec.appendChild(el('p', { class: 'lede' }, list.beforeLede));
+      const ol = el('ol', { class: 'steps' });
+      list.before.forEach((s) => ol.appendChild(stepNode(`${PREP}:${s.id}`)));
+      sec.appendChild(ol);
+      body.appendChild(sec);
+      links.push({
+        id: 'before',
+        title: 'Before',
+        keys: list.before.map((s) => `${PREP}:${s.id}`),
+      });
+    }
+    if (list.setup?.length) {
+      const sec = el('section', { id: 'setup' });
+      sec.appendChild(
+        el('h2', null, 'Setup <span class="tags"><span class="tag">QA</span></span>'),
+      );
+      const panel = el('div', { class: 'panel' });
+      list.setup.forEach((block) => {
+        panel.appendChild(el('h3', null, block.h));
+        if (block.p) panel.appendChild(el('p', null, block.p));
+        const ul = el('ul');
+        block.items.forEach((item) => ul.appendChild(el('li', null, item)));
+        panel.appendChild(ul);
+      });
+      sec.appendChild(panel);
+      body.appendChild(sec);
+      links.push({ id: 'setup', title: 'Setup', keys: [] });
+    }
+    if (list.accounts?.length) {
+      const sec = el('section', { id: 'accounts' });
+      sec.appendChild(el('h2', null, 'Shared accounts'));
+      sec.appendChild(
+        el(
+          'p',
+          { class: 'lede' },
+          'Each account here is needed by more than one step. Use it only for the steps listed, in that order, and pick a different account for every other step. If one ends up in the wrong state, build it again as described here.',
+        ),
+      );
+      const panel = el('div', { class: 'panel' });
+      list.accounts.forEach((a) => {
+        const box = el('div', { class: 'account', id: 'account-' + a.id, tabindex: '-1' });
+        box.appendChild(el('h3', null, a.name));
+        if (a.what) box.appendChild(el('p', null, a.what));
+        box.appendChild(
+          el(
+            'p',
+            { class: 'order' },
+            'Used by, in order: ' +
+              a.keys.map((k) => `<code>${refText(k, null)}</code>`).join(' → '),
+          ),
+        );
+        panel.appendChild(box);
+      });
+      sec.appendChild(panel);
+      body.appendChild(sec);
+      links.push({ id: 'accounts', title: 'Accounts', keys: [] });
+    }
+    const markable = (keys) => keys.filter((k) => steps.has(k));
+    const allLater = (keys) => keys.length > 0 && keys.every((k) => steps.get(k).later);
+    const LATER_TAG = '<span class="tag later">Can wait until after release</span>';
+    const OFF_DEV_TAG = '<span class="tag later">Not on dev yet</span>';
+    const REFERENCE_TAG = '<span class="tag where">Reference: nothing to mark</span>';
+    list.runs.forEach((r) => {
+      const runSteps = markable(runKeys(r));
+      const run = el('section', {
+        id: r.id,
+        class: 'run',
+        'data-ticket': r.ticket,
+        'data-keys': runSteps.join(' '),
+      });
+      const tags =
+        (r.prs || [])
+          .map(
+            (n) =>
+              `<span class="tag"><a href="${GH(n)}" target="_blank" rel="noopener">#${n}</a></span>`,
+          )
+          .join('') +
+        `<span class="tag"><a href="${LINEAR(r.ticket)}" target="_blank" rel="noopener">${r.ticket}</a></span>` +
+        `<span class="tag where">${r.where}</span>` +
+        (r.sha
+          ? `<span class="tag where" title="The commit the test site serves">${short(r.sha)}</span>`
+          : '') +
+        (r.reference ? REFERENCE_TAG : '') +
+        (r.onDev === false ? OFF_DEV_TAG : '') +
+        (allLater(runSteps) ? LATER_TAG : '');
+      run.appendChild(el('h2', null, `${r.title} <span class="tags">${tags}</span>`));
+      if (r.lede) run.appendChild(el('p', { class: 'lede' }, r.lede));
+      body.appendChild(run);
+      r.groups.forEach((g) => {
+        const own = markable(g.steps.map((s) => `${r.ticket}:${s.id}`));
+        const sec = el('section', {
+          id: `${r.id}-${g.id}`,
+          'data-ticket': r.ticket,
+          'data-keys': own.join(' '),
+        });
+        const groupTags =
+          (g.owner ? `<span class="tag owner">${g.owner}</span>` : '') +
+          (g.reference && !r.reference ? REFERENCE_TAG : '') +
+          (allLater(own) && !allLater(runSteps) ? LATER_TAG : '');
+        sec.appendChild(
+          el('h2', null, g.title + (groupTags ? ` <span class="tags">${groupTags}</span>` : '')),
+        );
+        if (g.lede) sec.appendChild(el('p', { class: 'lede' }, g.lede));
+        const ol = el('ol', { class: 'steps' });
+        g.steps.forEach((s) => ol.appendChild(stepNode(`${r.ticket}:${s.id}`)));
+        sec.appendChild(ol);
+        body.appendChild(sec);
+      });
+      links.push({ id: r.id, title: r.ticket, full: plain(r.title), keys: runSteps });
+    });
+
+    linkRefs(header);
+    linkRefs(body);
+    linkify(header);
+    linkify(body);
+
+    const bar = document.getElementById('bar');
+    links.forEach((l) => {
+      const a = el(
+        'a',
+        l.full ? { href: '#' + l.id, title: l.full } : { href: '#' + l.id },
+        l.title,
+      );
+      if (l.keys.length)
+        a.appendChild(el('span', { class: 'count', 'data-keys': l.keys.join(' ') }));
+      bar.appendChild(a);
+    });
+    const toggle = el('label', { class: 'left-toggle' });
+    const box = el('input', { type: 'checkbox', id: 'only-left' });
+    box.checked = onlyLeft;
+    box.addEventListener('change', () => setOnlyLeft(box.checked));
+    toggle.append(box, document.createTextNode('Steps left only'));
+    if (gated && gateKeys.length) {
+      const gate = el('span', { class: 'gate' }, 'Before release');
+      gate.appendChild(el('span', { class: 'count', 'data-keys': gateKeys.join(' ') }));
+      bar.appendChild(gate);
+    }
+    bar.appendChild(toggle);
+    if (gated) {
+      const beforeToggle = el('label', { class: 'left-toggle' });
+      const beforeBox = el('input', { type: 'checkbox', id: 'only-before' });
+      beforeBox.checked = onlyBefore;
+      beforeBox.addEventListener('change', () => setOnlyBefore(beforeBox.checked));
+      beforeToggle.append(beforeBox, document.createTextNode('Before release only'));
+      bar.appendChild(beforeToggle);
+    }
+    bar.appendChild(el('span', { class: 'sync', id: 'sync' }, 'Connecting…'));
+    body.appendChild(
+      el('p', { class: 'all-done', id: 'all-done', hidden: '' }, 'Every step is marked.'),
+    );
+    setOnlyLeft(onlyLeft);
+    setOnlyBefore(gated && onlyBefore, false);
+    bar.hidden = false;
+  }
+
+  async function refresh() {
+    const ids = [
+      ...new Set(
+        Object.values(marks)
+          .map((m) => m.by)
+          .filter(Boolean),
+      ),
+    ];
+    const people = user && ids.length ? await user.profiles(ids) : {};
+    for (const [key] of steps) {
+      const m = marks[key] || {};
+      const status = statusOf(key);
+      const stale = isStale(key);
+      const li = document.getElementById('step-' + key);
+      li.classList.toggle('pass', status === 'pass');
+      li.classList.toggle('fail', status === 'fail');
+      li.classList.toggle('skip', status === 'skip');
+      li.classList.toggle('stale', stale);
+      li.classList.toggle('marked', !!status);
+      for (const kind of ['pass', 'fail', 'skip']) {
+        const b = document.getElementById(`${kind}-${key}`);
+        b.setAttribute('aria-pressed', String(status === kind));
+        b.disabled = !canWrite;
+      }
+      const note = document.getElementById('note-' + key);
+      const images = m.images || [];
+      const asksWhy = status === 'fail' || status === 'skip';
+      const noteOpen = asksWhy || !!m.note || images.length > 0 || opened.has(key);
+      note.hidden = !noteOpen;
+      note.placeholder = NOTE_PROMPT[status] || 'Add a note';
+      if (document.activeElement !== note) note.value = m.note || '';
+      note.disabled = !canWrite;
+      const noteBtn = document.getElementById('notebtn-' + key);
+      noteBtn.setAttribute('aria-expanded', String(noteOpen));
+      noteBtn.hidden = !canWrite || asksWhy || !!m.note || images.length > 0;
+      renderShots(key, images, noteOpen);
+      const meta = document.getElementById('meta-' + key);
+      meta.replaceChildren();
+      if (m.status) {
+        const who = el('span', { class: 'who-marked' });
+        const person = people[m.by];
+        if (person) {
+          const img = el('img', { alt: '' });
+          img.src = person.avatarUrl;
+          who.appendChild(img);
+        }
+        who.appendChild(
+          document.createTextNode(
+            `${STATUS_LABEL[m.status] || m.status} · ${person?.name || 'Someone'}`,
+          ),
+        );
+        meta.appendChild(who);
+        meta.appendChild(
+          document.createTextNode(
+            new Date(m.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+          ),
+        );
+        if (m.sha) meta.appendChild(document.createTextNode(` on ${short(m.sha)}`));
+        if (stale)
+          meta.appendChild(
+            el(
+              'span',
+              { class: 'retest' },
+              `The test site is now on ${short(steps.get(key).sha)}: test again`,
+            ),
+          );
+      }
+    }
+    updateRelease();
+    document.querySelectorAll('a.ref').forEach((a) => {
+      const status = steps.has(a.dataset.ref) ? statusOf(a.dataset.ref) : null;
+      a.classList.toggle('pass', status === 'pass');
+      a.classList.toggle('fail', status === 'fail');
+    });
+    updateDone();
+    document.querySelectorAll('.count[data-keys]').forEach((c) => {
+      const keys = c.dataset.keys.split(' ').filter(Boolean);
+      const passed = keys.filter((k) => statusOf(k) === 'pass').length;
+      const failed = keys.filter((k) => statusOf(k) === 'fail').length;
+      const skipped = keys.filter((k) => statusOf(k) === 'skip').length;
+      c.textContent =
+        `${passed} / ${keys.length - skipped}` +
+        (skipped ? ` · ${skipped} skipped` : '') +
+        (failed ? ` · ${failed} failed` : '');
+      c.classList.toggle('done', passed > 0 && passed + skipped === keys.length);
+      c.classList.toggle('bad', failed > 0);
+    });
+  }
+
+  async function write(key, status, note, kind, images = marks[key]?.images || []) {
+    const s = steps.get(key);
+    const by = user ? await user.id() : null;
+    const body = {
+      ticket: s.ticket,
+      step: s.id,
+      status,
+      note,
+      images,
+      by,
+      at: Date.now(),
+      sha: s.sha,
+    };
+    marks[key] = body;
+    refresh();
+    try {
+      await db.collection('marks').doc(key).set(body);
+      await db.collection('events').add({ ...body, kind });
+    } catch (e) {
+      setSync("Couldn't save that. Check you have edit access, then try again.");
+    }
+  }
+
+  function mark(key, status) {
+    if (!db || !canWrite) return;
+    const next = statusOf(key) === status ? null : status;
+    letGo();
+    write(key, next, marks[key]?.note || '', 'mark');
+    if (next === 'fail' || next === 'skip') document.getElementById('note-' + key).focus();
+  }
+
+  function toggleNote(key) {
+    if (opened.has(key)) opened.delete(key);
+    else opened.add(key);
+    refresh();
+    if (opened.has(key)) document.getElementById('note-' + key).focus();
+  }
+
+  function saveNote(key, value) {
+    if (!db || !canWrite) return;
+    write(key, statusOf(key), value, 'note');
+  }
+
+  const canAttach = () => !!(db && assets && canWrite);
+  const imageFiles = (list) => [...(list || [])].filter((f) => IMAGE_TYPES.includes(f.type));
+
+  function renderShots(key, images, noteOpen) {
+    const box = document.getElementById('shots-' + key);
+    box.replaceChildren();
+    for (const id of images) {
+      const shot = el('div', { class: 'shot' });
+      const openBtn = el('button', {
+        type: 'button',
+        class: 'shot-open',
+        id: `shotbtn-${key}-${id}`,
+        title: 'Open full size',
+        'aria-label': 'Open the screenshot full size',
+      });
+      const img = el('img', { alt: '', loading: 'lazy' });
+      img.addEventListener('error', () => {
+        openBtn.replaceChildren(el('span', { class: 'gone' }, 'Screenshot unavailable'));
+        openBtn.disabled = true;
+      });
+      img.src = '/_blob/' + id;
+      openBtn.appendChild(img);
+      openBtn.addEventListener('click', () => openShot(id, openBtn.id));
+      shot.appendChild(openBtn);
+      if (canWrite) {
+        const x = el(
+          'button',
+          { type: 'button', class: 'shot-remove', 'aria-label': 'Remove screenshot' },
+          '&times;',
+        );
+        x.addEventListener('click', () => removeImage(key, id));
+        shot.appendChild(x);
+      }
+      box.appendChild(shot);
+    }
+    if (canAttach() && noteOpen) {
+      const busy = uploading.has(key);
+      const input = el('input', {
+        type: 'file',
+        accept: IMAGE_TYPES.join(','),
+        multiple: '',
+        hidden: '',
+      });
+      input.addEventListener('change', () => attachImages(key, imageFiles(input.files)));
+      const b = el(
+        'button',
+        { type: 'button', class: 'attach', title: 'Or paste / drop a screenshot here' },
+        busy ? 'Uploading…' : '+ Screenshot',
+      );
+      b.disabled = busy;
+      b.addEventListener('click', () => input.click());
+      box.append(b, input);
+    }
+  }
+
+  async function attachImages(key, files) {
+    if (!canAttach() || !files.length || uploading.has(key)) return;
+    uploading.add(key);
+    opened.add(key);
+    refresh();
+    const added = [];
+    try {
+      for (const file of files) added.push((await assets.upload(file)).id);
+    } catch (e) {
+      const why = {
+        too_large: 'That image is over 20 MB.',
+        unsupported_type: 'Only PNG, JPEG, GIF and WebP images can be attached.',
+        quota_or_state: 'This page is out of screenshot storage.',
+        rate_limited: 'Too many uploads at once. Wait a moment, then try again.',
+      }[e?.code];
+      setSync(why || "Couldn't upload that screenshot. Try again.");
+    } finally {
+      uploading.delete(key);
+    }
+    if (added.length) {
+      const m = marks[key] || {};
+      write(key, statusOf(key), m.note || '', 'image', [...(m.images || []), ...added]);
+    } else {
+      refresh();
+    }
+  }
+
+  function removeImage(key, id) {
+    if (!db || !canWrite) return;
+    const m = marks[key] || {};
+    write(
+      key,
+      statusOf(key),
+      m.note || '',
+      'image',
+      (m.images || []).filter((x) => x !== id),
+    );
+  }
+
+  // The banner under the title: whether every step that gates the release has passed on its run's current commit.
+  function updateRelease() {
+    const box = document.getElementById('release');
+    if (!box) return;
+    const gate = [...steps.keys()].filter((k) => steps.get(k).gate);
+    const having = (status) => gate.filter((k) => statusOf(k) === status);
+    const failed = having('fail');
+    const skipped = having('skip');
+    const left = having(null);
+    const chips = (keys) =>
+      listOf(
+        keys
+          .slice(0, 8)
+          .map(
+            (k) =>
+              `<a class="ref" href="#step-${k}" data-jump="step-${k}" data-ref="${k}"><code>${refText(k, null)}</code></a>`,
+          )
+          .concat(keys.length > 8 ? [`${keys.length - 8} more`] : []),
+      );
+    const tickets = (keys) => {
+      const runs = new Map();
+      keys.forEach((k) => {
+        const s = steps.get(k);
+        runs.set(s.runId, { s, n: (runs.get(s.runId)?.n || 0) + 1 });
+      });
+      return listOf(
+        [...runs].map(
+          ([id, { s, n }]) =>
+            `<a href="#${id}" data-jump="${id}">${s.ticket === PREP ? 'the developer’s prep' : s.ticket}</a> (${n})`,
+        ),
+      );
+    };
+    const n = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    const onDev = new Set(gate.map((k) => steps.get(k).ticket).filter((t) => t !== PREP)).size;
+    const notOnDev = [...new Set([...steps.values()].filter((s) => s.offDev).map((s) => s.ticket))];
+    let kind = '';
+    let head = 'Not cleared to release yet';
+    let detail;
+    if (!synced) {
+      head = 'Release status';
+      detail = 'Shows once the shared marks have loaded.';
+    } else if (!gate.length) {
+      head = 'Nothing here holds the release';
+      detail = 'No step on this page is both on dev and needed before the release.';
+    } else if (failed.length) {
+      kind = 'bad';
+      head = FAIL_ICON + 'Not cleared to release';
+      detail =
+        `${n(failed.length, 'before-release step')} failed: ${chips(failed)}.` +
+        (left.length ? ` ${left.length} more left, in ${tickets(left)}.` : '');
+    } else if (left.length) {
+      detail = `${left.length} of ${n(gate.length, 'before-release step')} left, in ${tickets(left)}.`;
+    } else if (skipped.length) {
+      detail = `Every other step passed. ${n(skipped.length, 'skipped step')} need${skipped.length === 1 ? 's' : ''} a decision: ${chips(skipped)}.`;
+    } else {
+      kind = 'ok';
+      head = PASS_ICON + 'Cleared to release';
+      detail = `All ${n(gate.length, 'before-release step')} passed, for the ${n(onDev, 'ticket')} on this page that ${onDev === 1 ? 'is' : 'are'} on dev.`;
+    }
+    const html =
+      `<strong>${head}</strong><div>${detail}</div>` +
+      (notOnDev.length
+        ? `<div class="aside">Not counted, not on dev yet: ${listOf(notOnDev)}.</div>`
+        : '');
+    if (html === releaseHtml) return;
+    releaseHtml = html;
+    box.className = 'release' + (kind ? ' ' + kind : '');
+    box.innerHTML = html;
+  }
+
+  // A section is hidden when the filters, together, hide every step in it.
+  function updateDone() {
+    const filtered = (k) => onlyBefore && !steps.get(k).gate;
+    document.querySelectorAll('section[data-keys]').forEach((sec) => {
+      const keys = sec.dataset.keys.split(' ').filter(Boolean);
+      sec.classList.toggle(
+        'nothing-shown',
+        keys.length > 0 && keys.every((k) => filtered(k) || (onlyLeft && statusOf(k))),
+      );
+    });
+    const done = document.getElementById('all-done');
+    if (!done) return;
+    const shown = [...steps.keys()].filter((k) => !filtered(k));
+    done.hidden = !(onlyLeft && shown.every((k) => statusOf(k)));
+    done.textContent = onlyBefore ? 'Every step release needs is marked.' : 'Every step is marked.';
+  }
+
+  function setOnlyLeft(on) {
+    onlyLeft = on;
+    document.body.classList.toggle('only-left', on);
+    letGo();
+    try {
+      localStorage.setItem(ONLY_LEFT_KEY, on ? '1' : '');
+    } catch (e) {}
+    updateDone();
+  }
+
+  function setOnlyBefore(on, save = true) {
+    onlyBefore = on;
+    document.body.classList.toggle('only-before', on);
+    letGo();
+    try {
+      if (save) localStorage.setItem(ONLY_BEFORE_KEY, on ? '1' : '');
+    } catch (e) {}
+    updateDone();
+  }
+
+  function setSync(t) {
+    const s = document.getElementById('sync');
+    if (s) s.textContent = t;
+  }
+
+  (async () => {
+    try {
+      const res = await fetch('checklist.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      list = await res.json();
+    } catch (e) {
+      document.getElementById('loading').textContent =
+        "The checklist didn't load. Reopen the page to retry.";
+      return;
+    }
+    index();
+    render();
+    refresh();
+    const timer = setTimeout(() => {
+      if (!synced) setSync("Shared marks didn't load. Reopen the page to retry.");
+    }, 10000);
+    try {
+      db = await (window.claude?.use('db') ?? null);
+      user = await (window.claude?.use('user') ?? null);
+      assets = await (window.claude?.use('assets') ?? null);
+      if (!db) {
+        clearTimeout(timer);
+        setSync('Sign in to claude.ai to see and save shared marks.');
+        return;
+      }
+      const can = user ? await user.can('data.write') : null;
+      canWrite = can !== false;
+      db.collection('marks').onSnapshot(
+        (snap) => {
+          synced = true;
+          clearTimeout(timer);
+          snap.docs.forEach((d) => {
+            if (d.exists) marks[d.id] = d.data();
+          });
+          snap.docChanges().forEach((ch) => {
+            if (ch.type === 'removed') delete marks[ch.doc.id];
+          });
+          setSync(
+            canWrite
+              ? 'Shared live'
+              : 'View only: ask the page owner for edit access to mark steps',
+          );
+          refresh();
+        },
+        () => {
+          clearTimeout(timer);
+          setSync('Shared marks stopped updating. Reopen the page.');
+        },
+      );
+    } catch (e) {
+      clearTimeout(timer);
+      setSync('Shared marks are unavailable here.');
+    }
+  })();
+</script>

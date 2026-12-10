@@ -7,7 +7,7 @@ argument-hint: <TICKET:normal|deep ...> | <Linear project name> | adopt <PR numb
 
 You are the orchestrator for the delivery pipeline, run over: **$ARGUMENTS**
 
-**Project profile.** What is specific to the repo (repo and default branch, roles, tracker and statuses, QA host, the literal env prefixes, census and manifest locations, money domains, mandatory domain guides, CI facts, migration rules) lives in its profile, `.claude/opifex.md` at the repo root. Read it before anything else, and pass the parts a step needs into its brief; "the profile's X" below means its entry for X. When the checkout has no profile, read the newest one on any ref (`git log --all -1 --format=%H -- .claude/opifex.md`, then `git show <sha>:.claude/opifex.md`); with none at all, stop and ask the user.
+**Project profile.** What is specific to the repo (repo and default branch, roles, tracker and statuses, QA host, the literal env prefixes, census and manifest locations, money domains, mandatory domain guides, CI facts, migration rules) lives in its profile, `.claude/opifex.md` at the repo root. Read it before anything else, and pass the parts a step needs into its brief; "the profile's X" below means its entry for X. When the repo has no profile, stop and ask the user.
 
 Given `adopt <PR numbers>`, follow "Adopting handed-over PRs". If given a Linear project name instead of ticket IDs, list its Backlog/Todo tickets and confirm the working set with the user before proceeding. If a ticket ID doesn't resolve in Linear, surface it and stop — do not guess. If the Linear MCP itself is down, use the profile's tracker fallback rather than stopping.
 

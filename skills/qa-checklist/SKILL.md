@@ -5,7 +5,7 @@ description: Builds the shared QA checklist page (served by the project's QA hos
 
 # QA checklist page
 
-Read the project profile first, `.claude/opifex.md` at the repo root (on any ref when the checkout has none, as `/deliver-tickets` says): its QA host, roles, tracker statuses, test sites and names file are what "the profile's X" below means.
+Read the project profile first, `.claude/opifex.md` at the repo root: its QA host, roles, tracker statuses, test sites and names file are what "the profile's X" below means.
 
 A QA page is a `checklist.json` (plus optional `sql/*.sql` files) in `thoughts/<run>/qa/<slug>/` of the main checkout. The profile's QA host serves it at its QA route and stores the marks itself, so editing the JSON never resets a mark and needs no publishing: open pages pick up the change within seconds. Pages built before the host existed (the profile gives the date) are Claude artifacts built from `page.html` and keep their marks there until they close.
 

@@ -62,7 +62,7 @@ Run `node ~/.claude/skills/qa-checklist/qa-plan.mjs --carry <checklist.json> --r
 
 Run when asked to "sync QA".
 
-1. Check the PRs of every `onDev: false` run and update the page as above when one has merged. Read the marks from the QA host's marks endpoint (`{marks, events, syncs}`) and `checklist.json`. For a page built before the host, read its artifact database instead (marks, events, syncs, as that page's version of this skill describes).
+1. Check the PRs of every `onDev: false` run and update the page as above when one has merged. Read the marks from the QA host's marks endpoint (`{marks, events, syncs, findings}`; a finding is a problem the tester added outside the steps, marked under `<ticket>:F<id>`) and `checklist.json`. For a page built before the host, read its artifact database instead (marks, events, syncs, as that page's version of this skill describes).
 2. Per ticket, skip when no event is newer than its sync's `last_at`. Otherwise post one Linear comment with the profile's tracker comment call (key never echoed). Refer to steps by label ("Renewal 3"), not id:
    ```
    **QA results**, round <k> on `<sha 10>` (<where>) · <page link> · <PR links> · <mode> mode
@@ -71,6 +71,7 @@ Run when asked to "sync QA".
    - FAILED <label> <step title>: "<note>" (<name>), followed by its screenshots
    - Note on <label> <step title>: "<note>" (<name>), for a passed or unmarked step whose note was written on the current `sha`
    - Test again (marked on an older commit): <label>, <label>
+   - FINDING <n> <title>: "<note>" (<name>), followed by its screenshots, for a finding not passed on the current `sha`; a passed finding goes in the Passed line
    - SKIPPED <label> <step title>: "<note>" (<name>), the step needs rewriting or a decision
    - Not yet tested: <label>, <label>, including steps skipped without a note
    ```

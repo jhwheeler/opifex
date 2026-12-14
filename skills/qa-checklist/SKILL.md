@@ -26,6 +26,8 @@ Marks, in the QA host's store: per step `{key: "<ticket>:<id>" | "prep:<id>", st
 
 ## Fewer steps: decide what a person must see before writing any step
 
+No page at all for a run whose PRs serve only sample data or have no caller yet: the QA tester checks real data, so the first page waits for the ticket that makes it visible.
+
 1. **Start from the QA manifest** (the profile's manifest directory). `node ~/.claude/skills/qa-checklist/qa-plan.mjs <base>` in the PR's worktree (with `QA_MANIFEST_DIR` set when the manifest is not `docs/qa-manifest/`) lists the manifest checks the diff touches: the QA tester's, agent screenshots, and those a spec decides. The QA tester's become steps with `check` set and the manifest's text; screenshots go to the builder; spec-decided ones get no step.
 2. **A step earns its place.** It checks what specs cannot: a rendered state, a real vendor flow, money or access on a flow members use today, a cross-system effect. A move-only refactor gets a smoke set, one path per surface.
 3. **One behaviour, one step**, even when several PRs touch it.

@@ -18,6 +18,7 @@ PENDING = os.path.join(STATE_DIR, "agent-usage-pending.json")
 PROJECTS_DIR = os.environ.get("AGENT_USAGE_PROJECTS") or os.path.expanduser("~/.claude/projects")
 PRICES = os.path.join(STATE_DIR, "agent-usage-prices.json")
 TAG = re.compile(r"\b(RUN|TICKET|MODE|PHASE|PR|ROUND)\s*=\s*([^\s,;]+)")
+PIPELINE_TYPES = ("pipeline-agent", "pipeline-builder")
 PHASE_GUESS = [("check", "check"), ("design", "design"), ("research", "research"), ("plan", "plan"), ("audit", "audit"), ("build", "build"), ("fix", "build"),
                ("verify", "verify"), ("clerk", "clerk"),
                ("review", "review"), ("r1", "review"), ("r2", "review"), ("r3", "review"),
@@ -216,6 +217,13 @@ def cmd_pre(payload):
     ti = payload.get("tool_input") or {}
     prompt = str(ti.get("prompt", ""))
     tags = {k: v for k, v in TAG.findall(prompt[:600])}
+    if str(ti.get("subagent_type", "")).startswith(PIPELINE_TYPES) and not tags.get("RUN"):
+        # An untagged pipeline spawn's dollars never reach its run's report.
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                          "permissionDecisionReason": "agent-usage: a pipeline spawn needs the run's tag line "
+                          "(RUN= TICKET= MODE= PHASE=) on its first line, QA fix rounds included "
+                          "(see deliver-tickets.md: Spawn tags). Retry the same spawn with it."}}))
+        return
     if tags.get("RUN") and not ti.get("name"):
         # Without a name the stop hook cannot join these tags to the agent; the run's report comes back empty.
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -402,8 +410,36 @@ def cmd_report(argv):
           f"'gaps' = idle gaps of 5–60 min a 1h TTL would have bridged; 'ctx k' is the peak before any compaction, 'cmp' the auto-compactions. Add --main to include the orchestrator session itself.")
 
 
+def wrote_state(path, run):
+    """Whether a main transcript edited thoughts/<run>/state.md (a session that only triages QA spawns nothing)."""
+    needle = f"{run}/state.md"
+    # A redirect, tee or sed -i into the file; a read (head, grep, stat) does not count.
+    shell_write = re.compile(r"(>>?|\btee\s+(-a\s+)?|\bsed\s+-i[^|;&]*\s)\s*\S*" + re.escape(needle))
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if needle not in line:
+                    continue
+                try:
+                    content = json.loads(line).get("message", {}).get("content")
+                except ValueError:
+                    continue
+                for block in content if isinstance(content, list) else []:
+                    if not isinstance(block, dict) or block.get("type") != "tool_use":
+                        continue
+                    ti = block.get("input") or {}
+                    if block.get("name") in ("Edit", "Write", "MultiEdit") and str(ti.get("file_path", "")).endswith(needle):
+                        return True
+                    if block.get("name") == "Bash" and shell_write.search(str(ti.get("command", ""))):
+                        return True
+    except OSError:
+        pass
+    return False
+
+
 def main_session_rows(opts, agent_rows=()):
-    """Rows for the orchestrator (main) transcripts: the sessions the run's agents were spawned from, or --session/--since."""
+    """Rows for the orchestrator (main) transcripts: the sessions the run's agents were spawned from or that wrote its
+    state.md, or --session/--since."""
     rows = []
     sid = opts.get("--session", "")
     run_sessions = {r.get("session_id") for r in agent_rows if r.get("session_id")} if opts.get("--run") else set()
@@ -411,11 +447,11 @@ def main_session_rows(opts, agent_rows=()):
         session = os.path.basename(path)[:-len(".jsonl")]
         if sid and not session.startswith(sid):
             continue
-        if not sid and run_sessions and session not in run_sessions:
+        if not sid and opts.get("--run") and session not in run_sessions and not wrote_state(path, opts["--run"]):
             continue
-        if not sid and not run_sessions and "--since" in opts and os.path.getmtime(path) < time.time() - float(opts["--since"]) * 86400:
+        if not sid and not opts.get("--run") and "--since" in opts and os.path.getmtime(path) < time.time() - float(opts["--since"]) * 86400:
             continue
-        if not sid and not run_sessions and "--since" not in opts:
+        if not sid and not opts.get("--run") and "--since" not in opts:
             continue
         s = summarize(path)
         if not s:

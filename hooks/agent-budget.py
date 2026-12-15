@@ -4,8 +4,8 @@
 PreToolUse(Agent): deny when live agents >= CAP, when spawns in the last hour >= HOURLY,
 or when the prompt invokes /code-review without a ROUND=1 tag. The literal token
 DEV_USAGE_CAP_OVERRIDE anywhere in the prompt bypasses every check. SubagentStart/SubagentStop keep
-the live list honest; entries older than STALE_SEC are dropped so a killed agent does
-not hold a slot forever. Usage: agent-budget.py pre|start|stop|reset|status
+the live list honest; entries older than STALE_SEC, and agents whose transcript ends in an API error, are dropped
+so a killed agent does not hold a slot forever. Usage: agent-budget.py pre|start|stop|reset|status
 State: $AGENT_BUDGET_STATE, else agent-budget.json in $OPIFEX_STATE_DIR (default ~/.opifex)
 (the pre-Opifex path), else in ~/.opifex.
 """
@@ -18,6 +18,7 @@ CAP = int(os.environ.get("AGENT_CAP", "2"))
 HOURLY = int(os.environ.get("AGENT_HOURLY_CAP", "8"))
 STALE_SEC = 6 * 3600  # a design or build phase can run for hours; `reset` clears a truly dead slot
 PENDING_SEC = 300
+ERROR_GRACE_SEC = 60
 OVERRIDE = "DEV_USAGE_CAP_OVERRIDE"
 ROUND1 = re.compile(r"ROUND\s*=\s*1\b")
 ROUND_N = re.compile(r"ROUND\s*=\s*(\d+)\b")
@@ -44,10 +45,28 @@ def save(state):
     os.replace(tmp, STATE)
 
 
+def died_on_api_error(entry, now):
+    # An agent killed by an API error (a usage limit, say) never fires SubagentStop.
+    tp = entry.get("tp")
+    if not tp:
+        return False
+    try:
+        if now - os.path.getmtime(tp) < ERROR_GRACE_SEC:
+            return False
+        with open(tp, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 65536))
+            last = f.read().strip().splitlines()[-1]
+        return bool(json.loads(last).get("isApiErrorMessage"))
+    except Exception:
+        return False
+
+
 def prune(state, now):
     # A spawn whose SubagentStart never bound it (the spawn failed after PreToolUse) frees after PENDING_SEC.
     state["live"] = [e for e in state["live"]
-                     if now - e["t"] < (STALE_SEC if e.get("aid") or "pending" not in e else PENDING_SEC)]
+                     if now - e["t"] < (STALE_SEC if e.get("aid") or "pending" not in e else PENDING_SEC)
+                     and not died_on_api_error(e, now)]
     state["spawns"] = [t for t in state["spawns"] if now - t < 3600]
 
 
@@ -114,7 +133,7 @@ def main():
                 effective_cap = CAP + finders_live
             if len(state["live"]) >= effective_cap:
                 deny(f"agent-budget: {len(state['live'])} agents already live (cap {effective_cap}). "
-                     f"Wait for a SubagentStop notification, then retry this exact spawn; or ask the user for DEV_USAGE_CAP_OVERRIDE. "
+                     f"Wait for a SubagentStop notification (or, when the live agents are another session's, poll `agent-budget.py status` in the background), then retry this exact spawn; or ask the user for DEV_USAGE_CAP_OVERRIDE. "
                      f"Live: {[e['d'] for e in state['live']]}")
             if len(state["spawns"]) >= HOURLY:
                 deny(f"agent-budget: {len(state['spawns'])} agents spawned in the last hour (cap {HOURLY}). "
@@ -146,12 +165,15 @@ def main():
                 if live is not None:
                     live.pop("pending")
                     live["aid"] = aid
-            if live is not None:
-                live["t"] = now
-            else:  # a resume of an agent whose slot was freed: it takes a slot again while it runs
-                state["live"].append({"t": now, "d": "resume " + str(payload.get("agent_type") or "")[:40] + " " + aid,
-                                      "n": "", "aid": aid, "sid": payload.get("session_id", ""),
-                                      "r1": False, "finder": False, "resume": True})
+            if live is None:  # a resume of an agent whose slot was freed: it takes a slot again while it runs
+                live = {"d": "resume " + str(payload.get("agent_type") or "")[:40] + " " + aid,
+                        "n": "", "aid": aid, "sid": payload.get("session_id", ""),
+                        "r1": False, "finder": False, "resume": True}
+                state["live"].append(live)
+            live["t"] = now
+            tp = payload.get("transcript_path")
+            if tp and payload.get("session_id"):
+                live["tp"] = os.path.join(os.path.dirname(tp), payload["session_id"], "subagents", f"agent-{aid}.jsonl")
             save(state)
             return
         if mode == "stop":

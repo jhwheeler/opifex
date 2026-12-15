@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Lists the standing QA checks (the repo's docs/qa-manifest/*.json, or $QA_MANIFEST_DIR) whose paths a diff touches.
 // Usage: node qa-plan.mjs <base> [--head <ref>] [--repo <path>] [--json]
-//        node qa-plan.mjs --carry <checklist.json> --run <id> --head <new sha> [--repo <path>] [--write]
-// --carry diffs the run's sha against the new one and keeps the passes of steps whose check the fix can't reach.
+//        node qa-plan.mjs --carry <checklist.json> --run <id> --head <new sha> [--keep <id,id>] [--repo <path>] [--write]
+// --carry diffs the run's sha against the new one and keeps the passes of steps whose check the fix can't reach,
+// plus the steps --keep names (the ones the fix's verifier cleared).
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,8 +11,14 @@ import { join, resolve } from 'node:path';
 const TEST_FILE = /\.(spec|test)\.[cm]?[jt]s$/;
 
 function parseArgs(argv) {
-  const options = { base: null, head: 'HEAD', repo: '.', json: false, write: false };
-  const valued = { '--repo': 'repo', '--head': 'head', '--carry': 'carry', '--run': 'run' };
+  const options = { base: null, head: 'HEAD', repo: '.', json: false, write: false, keep: '' };
+  const valued = {
+    '--repo': 'repo',
+    '--head': 'head',
+    '--carry': 'carry',
+    '--run': 'run',
+    '--keep': 'keep',
+  };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--json') options.json = true;
     else if (argv[i] === '--write') options.write = true;
@@ -24,7 +31,7 @@ function parseArgs(argv) {
   if (!options.repo || !options.head) return null;
   if (options.carry)
     return options.run && options.head !== 'HEAD' && !options.base ? options : null;
-  return options.base && !options.write ? options : null;
+  return options.base && !options.write && !options.keep ? options : null;
 }
 
 function changedFiles(repo, base, head) {
@@ -97,12 +104,12 @@ function printList(title, entries, suffix = () => '') {
 }
 
 /** The run's `carried` after a fix: earlier passes count only for steps whose check the fix's diff doesn't select. */
-function carryRun(run, plan, newSha) {
+function carryRun(run, plan, newSha, cleared) {
   const reached = new Set([...plan.human, ...plan.screenshot, ...plan.spec].map((e) => e.id));
   const kept = (run.groups ?? [])
     .filter((g) => !g.reference)
     .flatMap((g) => g.steps ?? [])
-    .filter((s) => s.check && !reached.has(s.check))
+    .filter((s) => cleared.has(s.id) || (s.check && !reached.has(s.check)))
     .map((s) => s.id);
   const carried = {};
   for (const [sha, ids] of Object.entries({ ...run.carried, [run.sha]: kept })) {
@@ -116,7 +123,7 @@ const options = parseArgs(process.argv.slice(2));
 if (!options) {
   console.error(
     'Usage: node qa-plan.mjs <base> [--head <ref>] [--repo <path>] [--json]\n' +
-      '       node qa-plan.mjs --carry <checklist.json> --run <id> --head <new sha> [--repo <path>] [--write]',
+      '       node qa-plan.mjs --carry <checklist.json> --run <id> --head <new sha> [--keep <id,id>] [--repo <path>] [--write]',
   );
   process.exit(2);
 }
@@ -151,7 +158,14 @@ try {
 const plan = buildPlan(loadManifests(repo), files);
 
 if (options.carry) {
-  const carried = carryRun(run, plan, options.head);
+  const cleared = new Set(options.keep.split(',').filter(Boolean));
+  const steps = new Set((run.groups ?? []).flatMap((g) => g.steps ?? []).map((s) => s.id));
+  const unknown = [...cleared].filter((id) => !steps.has(id));
+  if (unknown.length) {
+    console.error(`--keep: no step ${unknown.join(', ')} in run "${run.id}"`);
+    process.exit(1);
+  }
+  const carried = carryRun(run, plan, options.head, cleared);
   const kept = new Set(Object.values(carried).flat()).size;
   if (options.write) {
     run.sha = options.head;

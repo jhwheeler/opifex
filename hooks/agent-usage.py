@@ -58,6 +58,7 @@ def summarize(path):
     """Cumulative usage of one transcript, deduped by message.id (one API response can span several lines)."""
     reqs, seen = [], set()
     model, effort = None, None
+    compactions, pre_tokens_max = 0, 0
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
@@ -67,6 +68,10 @@ def summarize(path):
             try:
                 o = json.loads(line)
             except Exception:
+                continue
+            if o.get("type") == "system" and o.get("subtype") == "compact_boundary":
+                compactions += 1
+                pre_tokens_max = max(pre_tokens_max, (o.get("compactMetadata") or {}).get("preTokens", 0) or 0)
                 continue
             if o.get("type") != "assistant":
                 continue
@@ -94,7 +99,8 @@ def summarize(path):
         return None
     reqs.sort(key=lambda r: r["t"])
     tot = {k: sum(r[k] for r in reqs) for k in ("in", "c5", "c1h", "rd", "out", "think")}
-    ctx_max = max(r["in"] + r["c5"] + r["c1h"] + r["rd"] for r in reqs)
+    # A compaction drops the context, so the peak before it is the true one.
+    ctx_max = max(pre_tokens_max, max(r["in"] + r["c5"] + r["c1h"] + r["rd"] for r in reqs))
     gaps_short = gaps_long = 0
     rewrite_short = rewrite_long = 0  # cache written by the request that follows an idle gap
     for prev, cur in zip(reqs, reqs[1:]):
@@ -112,6 +118,7 @@ def summarize(path):
         "model": model, "effort": effort, "requests": len(reqs),
         "input": tot["in"], "cache_write_5m": tot["c5"], "cache_write_1h": tot["c1h"], "cache_read": tot["rd"],
         "output": tot["out"], "thinking": tot["think"], "context_max": ctx_max,
+        "compactions": compactions, "pre_tokens_max": pre_tokens_max,
         "started": reqs[0]["t"], "ended": reqs[-1]["t"], "duration_s": int(reqs[-1]["t"] - reqs[0]["t"]),
         "gaps_5m_60m": gaps_short, "rewrite_after_5m_60m": rewrite_short,
         "gaps_over_60m": gaps_long, "rewrite_after_60m": rewrite_long,
@@ -367,7 +374,7 @@ def cmd_report(argv):
     for r in rows:
         key = r.get(by) or (r.get("name") if by == "phase" else "") or "?"
         g = groups.setdefault(key, {"agents": 0, "requests": 0, "input": 0, "write": 0, "read": 0, "output": 0,
-                                    "usd": 0.0, "ttl": 0.0, "gaps": 0, "ctx": 0})
+                                    "usd": 0.0, "ttl": 0.0, "gaps": 0, "ctx": 0, "cmp": 0})
         g["agents"] += 1
         g["requests"] += r["requests"]
         g["input"] += r["input"]
@@ -377,13 +384,14 @@ def cmd_report(argv):
         g["usd"] += dollars(r.get("model"), r["input"], r["cache_write_5m"], r["cache_write_1h"], r["cache_read"], r["output"])
         g["ttl"] += dollars_ttl1h_delta(r.get("model"), r["cache_write_5m"], r["rewrite_after_5m_60m"])
         g["gaps"] += r["gaps_5m_60m"]
-        g["ctx"] = max(g["ctx"], r["context_max"])
+        g["ctx"] = max(g["ctx"], r["context_max"], r.get("pre_tokens_max", 0))
+        g["cmp"] += r.get("compactions", 0)
     total = sum(g["usd"] for g in groups.values()) or 1
-    print(f"{by:<22}{'agents':>7}{'reqs':>7}{'write M':>9}{'read M':>9}{'out M':>8}{'$':>8}{'share':>7}{'1h Δ $':>8}{'gaps':>6}{'ctx k':>7}")
+    print(f"{by:<22}{'agents':>7}{'reqs':>7}{'write M':>9}{'read M':>9}{'out M':>8}{'$':>8}{'share':>7}{'1h Δ $':>8}{'gaps':>6}{'ctx k':>7}{'cmp':>5}")
     for key, g in sorted(groups.items(), key=lambda kv: -kv[1]["usd"]):
         print(f"{str(key)[:21]:<22}{g['agents']:>7}{g['requests']:>7}{g['write']/1e6:>9.2f}{g['read']/1e6:>9.1f}"
               f"{g['output']/1e6:>8.2f}{g['usd']:>8.0f}{100*g['usd']/total:>6.0f}%{g['ttl']:>8.0f}"
-              f"{g['gaps']:>6}{g['ctx']/1e3:>7.0f}")
+              f"{g['gaps']:>6}{g['ctx']/1e3:>7.0f}{g['cmp']:>5}")
     cal = load_json(PRICES, {}).get("calibration", {})
     pct = ""
     plan = opts.get("--percent")
@@ -391,7 +399,7 @@ def cmd_report(argv):
         pct = f" ≈ {total / cal[plan]:.1f}% of the {plan} weekly allowance (calibrated ${cal[plan]:.2f} per 1%)"
     print(f"\n{len(rows)} agents, ${total:.0f} at first-party API list prices{pct}. "
           f"'1h Δ $' = what a 1h subagent cache TTL would have added (negative = saved); "
-          f"'gaps' = idle gaps of 5–60 min a 1h TTL would have bridged. Add --main to include the orchestrator session itself.")
+          f"'gaps' = idle gaps of 5–60 min a 1h TTL would have bridged; 'ctx k' is the peak before any compaction, 'cmp' the auto-compactions. Add --main to include the orchestrator session itself.")
 
 
 def main_session_rows(opts, agent_rows=()):

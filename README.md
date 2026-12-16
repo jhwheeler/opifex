@@ -1,6 +1,6 @@
 # Opifex
 
-A ticket delivery pipeline for [Claude Code](https://code.claude.com). One orchestrator runs a set of tickets in parallel lanes, each in one of two modes:
+A ticket delivery pipeline for [Claude Code](https://code.claude.com), with a Codex adapter. One orchestrator runs a set of tickets in parallel lanes, each in one of two modes:
 
 - **Normal:** a ticket check, an Opus build, then the Bugbot loop.
 - **Deep:** a design agent, a question gate, a plan with a spec-writing audit, a plan gate, an Opus build, Bugbot, then up to three review rounds.
@@ -16,6 +16,7 @@ Each run ends with one QA page, one cost report and one retro, whose accepted ed
 | `skills/qa-checklist/`        | The QA page: checklist format, the page template, and `qa-plan.mjs`, which picks the standing checks a diff touches from the repo's QA manifest (`docs/qa-manifest/`, or `$QA_MANIFEST_DIR`) |
 | `hooks/agent-budget.py`       | Caps live agents, spawns per hour and review rounds per PR                                                                                                                                   |
 | `hooks/agent-usage.py`        | Records each spawn's tags and, when it stops, prices its transcript into a per-run ledger (`report --run <run> --by phase --main`)                                                           |
+| `skills/deliver-tickets/`     | Codex adapter: follows the same command and project profile, resumes the same state file, and checks Claude's agent budget and available memory before a Codex spawn                         |
 
 ## The project profile
 
@@ -53,6 +54,15 @@ ln -s ~/projects/opifex/skills/qa-checklist ~/.claude/skills/
 ```
 
 and add the hooks to `~/.claude/settings.json`, as `hooks/hooks.json` lists them, with `~/projects/opifex/hooks/` in place of `${CLAUDE_PLUGIN_ROOT}/hooks/`.
+
+For Codex, link the reusable skill from this checkout:
+
+```sh
+mkdir -p ~/.codex/skills
+ln -s "$(pwd)/skills/deliver-tickets" ~/.codex/skills/deliver-tickets
+```
+
+Run `$deliver-tickets <ticket>:normal|deep ...` or `$deliver-tickets resume thoughts/<run>`. Each project still supplies `.claude/opifex.md` and its own agent instructions. Codex reads Claude's cap state, but Claude's hook cannot see Codex children; the adapter therefore permits at most one Codex child, and only while Claude has none live.
 
 ## License
 

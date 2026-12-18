@@ -33,7 +33,7 @@ No page at all for a run whose PRs serve only sample data or have no caller yet:
 3. **One behaviour, one step**, even when several PRs touch it.
 4. **Accounts first.** List every account the page needs across all tickets, starting from the manifest's setups; reuse each after its last step; batch SQL into one file.
 5. **Reachable as written.** A step that starts on a gated page is checked against the UI's own gates (an option shown to some accounts only, say) and the standing gates the profile lists, before it goes out. Every reviewer's or verifier's list of QA steps that cannot be reached as written is an input to the build: rewrite or drop each step on it.
-6. **Done is not owed.** A step for a prod action reads the ticket's comments and the run's logs first and says what is already done.
+6. **Done is not owed, and a write is counted first.** A step for a prod action reads the ticket's comments and the run's logs first and says what is already done. A production write follows a read-only count the developer runs in the same group, and the write step states the expected count and its makeup: for a script that targets accounts, each group it takes (by the rule that selects it) and that group's expected size.
 7. **Developer steps earn their place too.** A developer step goes on the page only when no spec pins it and a fail would hold the release, and its text ends with one line on what is lost if it is skipped. Every other developer check goes in the PR body's developer list.
 
 The QA host's check (the profile's check endpoint, `{ errors, warnings, summary }`) warns past the budget (15 steps a ticket unless the run has `"big": true`; 60 words a step) and errors past 90 words a step (move the rest to a recipe or a `sql/` file), on SQL in step text, on a developer step that doesn't say why it needs the developer, on an intro that explains the page, on a single-use account (steps three or more accounts list are setup and don't count), on a `sql/` file that includes another with `\i` (an error: a file runs from the folder link and from Copy, so it stands alone), on one that doesn't open with `\set ON_ERROR_STOP on`, on a step that runs a command without a `cd` or "in the same folder as <code>&lt;step&gt;</code>", and on a SQL or command step whose expectation describes the output instead of showing what prints. A new check that recurs goes into the manifest (one file per area) in the same PR.
@@ -73,7 +73,7 @@ Move a run's `sha` only when the code under its steps changed. A merge forward f
 
 ## Sync to Linear
 
-Run when asked to "sync QA".
+Run when asked to "sync QA", and unasked as soon as every step of a ticket, developer steps included, passes on the current `sha`: a passed page never waits for the request.
 
 1. Check the PRs of every `onDev: false` run and update the page as above when one has merged. Read the marks from the QA host's marks endpoint (`{marks, events, syncs, findings}`; a finding is a problem the tester added outside the steps, marked under `<ticket>:F<id>`) and `checklist.json`. For a page built before the host, read its artifact database instead (marks, events, syncs, as that page's version of this skill describes).
 2. Per ticket, skip when no event is newer than its sync's `last_at`. Otherwise post one Linear comment with the profile's tracker comment call (key never echoed). Refer to steps by label ("Renewal 3"), not id:

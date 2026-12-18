@@ -44,6 +44,18 @@
           }
         ]
       }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/restart-guard.py\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

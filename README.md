@@ -16,6 +16,7 @@ Each run ends with one QA page, one cost report and one retro, whose accepted ed
 | `skills/qa-checklist/`        | The QA page: checklist format, the page template, and `qa-plan.mjs`, which picks the standing checks a diff touches from the repo's QA manifest (`docs/qa-manifest/`, or `$QA_MANIFEST_DIR`) |
 | `hooks/agent-budget.py`       | Caps live agents, spawns per hour and review rounds per PR                                                                                                                                   |
 | `hooks/agent-usage.py`        | Records each spawn's tags and, when it stops, prices its transcript into a per-run ledger (`report --run <run> --by phase --main`)                                                           |
+| `hooks/restart-guard.py`      | On an auto-compaction of an orchestrator session, records the missed restart in the run's `state.md` and has the summary open with the restart lines                                         |
 
 ## The project profile
 

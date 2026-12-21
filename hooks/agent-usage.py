@@ -382,7 +382,7 @@ def cmd_report(argv):
     for r in rows:
         key = r.get(by) or (r.get("name") if by == "phase" else "") or "?"
         g = groups.setdefault(key, {"agents": 0, "requests": 0, "input": 0, "write": 0, "read": 0, "output": 0,
-                                    "usd": 0.0, "ttl": 0.0, "gaps": 0, "ctx": 0, "cmp": 0})
+                                    "usd": 0.0, "ttl": 0.0, "gaps": 0, "ctx": 0, "cmp": 0, "me": set()})
         g["agents"] += 1
         g["requests"] += r["requests"]
         g["input"] += r["input"]
@@ -394,12 +394,13 @@ def cmd_report(argv):
         g["gaps"] += r["gaps_5m_60m"]
         g["ctx"] = max(g["ctx"], r["context_max"], r.get("pre_tokens_max", 0))
         g["cmp"] += r.get("compactions", 0)
+        g["me"].add(f"{(r.get('model') or '?').removeprefix('claude-')}/{r.get('effort') or '?'}")
     total = sum(g["usd"] for g in groups.values()) or 1
-    print(f"{by:<22}{'agents':>7}{'reqs':>7}{'write M':>9}{'read M':>9}{'out M':>8}{'$':>8}{'share':>7}{'1h Δ $':>8}{'gaps':>6}{'ctx k':>7}{'cmp':>5}")
+    print(f"{by:<22}{'agents':>7}{'reqs':>7}{'write M':>9}{'read M':>9}{'out M':>8}{'$':>8}{'share':>7}{'1h Δ $':>8}{'gaps':>6}{'ctx k':>7}{'cmp':>5}  model/effort")
     for key, g in sorted(groups.items(), key=lambda kv: -kv[1]["usd"]):
         print(f"{str(key)[:21]:<22}{g['agents']:>7}{g['requests']:>7}{g['write']/1e6:>9.2f}{g['read']/1e6:>9.1f}"
               f"{g['output']/1e6:>8.2f}{g['usd']:>8.0f}{100*g['usd']/total:>6.0f}%{g['ttl']:>8.0f}"
-              f"{g['gaps']:>6}{g['ctx']/1e3:>7.0f}{g['cmp']:>5}")
+              f"{g['gaps']:>6}{g['ctx']/1e3:>7.0f}{g['cmp']:>5}  {','.join(sorted(g['me']))}")
     cal = load_json(PRICES, {}).get("calibration", {})
     pct = ""
     plan = opts.get("--percent")
@@ -407,7 +408,7 @@ def cmd_report(argv):
         pct = f" ≈ {total / cal[plan]:.1f}% of the {plan} weekly allowance (calibrated ${cal[plan]:.2f} per 1%)"
     print(f"\n{len(rows)} agents, ${total:.0f} at first-party API list prices{pct}. "
           f"'1h Δ $' = what a 1h subagent cache TTL would have added (negative = saved); "
-          f"'gaps' = idle gaps of 5–60 min a 1h TTL would have bridged; 'ctx k' is the peak before any compaction, 'cmp' the auto-compactions. Add --main to include the orchestrator session itself.")
+          f"'gaps' = idle gaps of 5–60 min a 1h TTL would have bridged; 'ctx k' is the peak before any compaction, 'cmp' the auto-compactions; 'model/effort' is what each agent actually ran at. Add --main to include the orchestrator session itself.")
 
 
 def wrote_state(path, run):

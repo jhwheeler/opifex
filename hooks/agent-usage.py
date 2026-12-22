@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-agent token ledger for Claude Code hooks.
 
-PreToolUse(Agent): remember the spawn's tags (first line `RUN= TICKET= MODE= PHASE= PR= ROUND=`), model and effort by agent name.
+PreToolUse(Agent): remember the spawn's tags (first line `RUN= TICKET= MODE= PHASE= NAME= PR= ROUND=`), model and effort by agent name.
 SubagentStop: parse the subagent transcript, append one cumulative row to the ledger (a resumed agent appends again;
 reports keep the last row per agent_id). Never blocks.
 Usage: agent-usage.py pre|stop|backfill [--refresh] [dir...]|report [--run R] [--session S] [--since DAYS] [--by phase|mode|name|model|run|ticket] [--main] [--percent PLAN]|calibrate PLAN DOLLARS PERCENT
@@ -17,7 +17,7 @@ LEDGER = os.path.join(STATE_DIR, "agent-usage.jsonl")
 PENDING = os.path.join(STATE_DIR, "agent-usage-pending.json")
 PROJECTS_DIR = os.environ.get("AGENT_USAGE_PROJECTS") or os.path.expanduser("~/.claude/projects")
 PRICES = os.path.join(STATE_DIR, "agent-usage-prices.json")
-TAG = re.compile(r"\b(RUN|TICKET|MODE|PHASE|PR|ROUND)\s*=\s*([^\s,;]+)")
+TAG = re.compile(r"\b(RUN|TICKET|MODE|PHASE|PR|ROUND|NAME)\s*=\s*([^\s,;]+)")
 PIPELINE_TYPES = ("pipeline-agent", "pipeline-builder")
 PHASE_GUESS = [("check", "check"), ("design", "design"), ("research", "research"), ("plan", "plan"), ("audit", "audit"), ("build", "build"), ("fix", "build"),
                ("verify", "verify"), ("clerk", "clerk"),
@@ -224,13 +224,14 @@ def cmd_pre(payload):
                           "(RUN= TICKET= MODE= PHASE=) on its first line, QA fix rounds included "
                           "(see deliver-tickets.md: Spawn tags). Retry the same spawn with it."}}))
         return
-    if tags.get("RUN") and not ti.get("name"):
+    spawn_name = ti.get("name") or tags.get("NAME")
+    if tags.get("RUN") and not spawn_name:
         # Without a name the stop hook cannot join these tags to the agent; the run's report comes back empty.
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                          "permissionDecisionReason": "agent-usage: a spawn tagged RUN= needs a `name` "
+                          "permissionDecisionReason": "agent-usage: a spawn tagged RUN= needs a `name`, or NAME= on its tag line when the Agent tool has no `name` "
                           "(see deliver-tickets.md: Model and effort per step). Retry the same spawn with a name."}}))
         return
-    key = ti.get("name") or str(ti.get("description", ""))[:60] or ti.get("subagent_type")
+    key = spawn_name or str(ti.get("description", ""))[:60] or ti.get("subagent_type")
     pending = load_json(PENDING, {})
     pending[key] = {"t": time.time(), "tags": tags, "model": ti.get("model"), "effort": ti.get("effort"), "head": prompt_head(prompt),
                     "description": str(ti.get("description", ""))[:80]}
@@ -258,7 +259,7 @@ def cmd_stop(payload):
         for r in read_ledger():
             if r.get("agent_id") == payload.get("agent_id") and r.get("name") and r.get("name") != payload.get("agent_type"):
                 name = r["name"]
-    name = name or payload.get("agent_type") or name_from_transcript(path)
+    name = name or tags_from_transcript(path).get("NAME") or payload.get("agent_type") or name_from_transcript(path)
     if not pend:
         pend = pending.get(name, {})
     tags = pend.get("tags", {})
